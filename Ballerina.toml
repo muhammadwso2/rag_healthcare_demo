@@ -1,0 +1,9 @@
+[package]
+org = "muhammad"
+name = "rag_healthcare_demo"
+version = "0.1.0"
+distribution = "2201.13.1"
+title = "RAG_HealthCare_Demo"
+
+[build-options]
+sticky = true

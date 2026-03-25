@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HealthCare RAG — Secure AI Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --surface2: #f0f2f6;
+  --border: #e2e6ed; --border2: #c8d0dc;
+  --text: #1a2233; --text2: #5a6a80; --text3: #9aabb8;
+  --accent: #2563eb; --accent-light: #eff4ff; --accent2: #1d4ed8;
+  --success: #16a34a; --success-light: #f0fdf4;
+  --warning: #d97706; --danger: #dc2626;
+  --font: 'IBM Plex Sans', sans-serif; --mono: 'IBM Plex Mono', monospace;
+}
+body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+.app { max-width: 1100px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
+
+/* Header */
+header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 12px; }
+.logo h1 { font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; }
+.logo p { font-size: 0.7rem; color: var(--text2); margin-top: 2px; font-family: var(--mono); }
+
+/* Flow diagram */
+.flow-diagram { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; gap: 4px; flex-wrap: wrap; }
+.fnode { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.fnbox { padding: 5px 12px; border-radius: 6px; font-family: var(--mono); font-size: 0.67rem; font-weight: 500; border: 1.5px solid; white-space: nowrap; }
+.fn-user { background:#eff4ff; border-color:#93c5fd; color:#1d4ed8; }
+.fn-is   { background:#f0fdf4; border-color:#86efac; color:#15803d; }
+.fn-apim { background:#fffbeb; border-color:#fcd34d; color:#92400e; }
+.fn-bal  { background:#fdf4ff; border-color:#d8b4fe; color:#6b21a8; }
+.fn-rag  { background:#fff1f2; border-color:#fda4af; color:#9f1239; }
+.fnlbl { font-size: 0.57rem; color: var(--text3); font-family: var(--mono); }
+.farr { display: flex; flex-direction: column; align-items: center; margin-top: -14px; }
+.farr-i { color: var(--text3); font-size: 0.8rem; }
+.farr-l { font-size: 0.56rem; color: var(--text3); font-family: var(--mono); white-space: nowrap; margin-top: -2px; }
+
+/* CONFIG */
+.config-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin-bottom: 1.25rem; display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; }
+.cf label { display: block; font-size: 0.63rem; font-family: var(--mono); color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+.cf input { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-family: var(--mono); font-size: 0.71rem; color: var(--text); background: var(--surface2); outline: none; transition: border-color 0.2s; }
+.cf input:focus { border-color: var(--accent); background: #fff; }
+
+/* =================== LOGIN SCREEN =================== */
+#login-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 420px; }
+.login-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; padding: 2.5rem 2rem; max-width: 440px; width: 100%; text-align: center; }
+.login-icon { font-size: 2.5rem; margin-bottom: 1rem; opacity: 0.6; }
+.login-card h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: 0.4rem; }
+.login-card p { font-size: 0.8rem; color: var(--text2); margin-bottom: 1.5rem; line-height: 1.6; }
+
+.login-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--accent); color: #fff; border: none;
+  border-radius: 10px; padding: 12px 28px;
+  font-family: var(--font); font-size: 0.9rem; font-weight: 500;
+  cursor: pointer; transition: all 0.15s; text-decoration: none;
+  width: 100%; justify-content: center;
+}
+.login-btn:hover { background: var(--accent2); transform: translateY(-1px); }
+
+.login-info { margin-top: 1.5rem; background: var(--surface2); border-radius: 8px; padding: 12px 16px; text-align: left; }
+.login-info p { font-family: var(--mono); font-size: 0.67rem; color: var(--text2); margin-bottom: 4px; }
+.login-info p:last-child { margin-bottom: 0; }
+.login-info strong { color: var(--text); }
+
+/* =================== CALLBACK SCREEN =================== */
+#callback-screen { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 300px; }
+.callback-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 2rem; max-width: 440px; width: 100%; text-align: center; }
+.spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1rem; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.callback-card h3 { font-size: 1rem; font-weight: 500; margin-bottom: 0.4rem; }
+.callback-card p { font-size: 0.78rem; color: var(--text2); font-family: var(--mono); }
+
+/* =================== CHAT SCREEN =================== */
+#chat-screen { display: none; }
+
+.user-info-bar { background: var(--success-light); border: 1px solid #bbf7d0; border-radius: 10px; padding: 10px 16px; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.uib-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.9rem; flex-shrink: 0; }
+.uib-info { flex: 1; }
+.uib-name { font-size: 0.85rem; font-weight: 500; color: var(--text); }
+.uib-sub { font-size: 0.68rem; color: var(--text2); font-family: var(--mono); }
+.uib-scopes { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.uib-logout { font-family: var(--mono); font-size: 0.68rem; color: var(--text3); cursor: pointer; border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; background: var(--surface); transition: all 0.15s; }
+.uib-logout:hover { color: var(--danger); border-color: var(--danger); }
+
+.stag { font-family: var(--mono); font-size: 0.58rem; padding: 1px 7px; border-radius: 20px; border: 1px solid; font-weight: 500; }
+
+/* Chat panel */
+.chat-panel { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; height: 560px; }
+.chat-hdr { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+.chat-hdr-title { font-size: 0.85rem; font-weight: 500; }
+.chat-hdr-sub { font-size: 0.68rem; color: var(--text2); font-family: var(--mono); margin-left: auto; }
+
+.msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text3); font-size: 0.77rem; font-family: var(--mono); gap: 8px; text-align: center; }
+
+.msg { display: flex; gap: 9px; align-items: flex-start; animation: fadeUp 0.25s ease; }
+.msg.user { flex-direction: row-reverse; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)} }
+.mavatar { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.67rem; font-weight: 600; flex-shrink: 0; }
+.mbubble { max-width: 82%; padding: 10px 14px; border-radius: 12px; font-size: 0.8rem; line-height: 1.6; border: 1px solid var(--border); }
+.msg.bot .mbubble { background: var(--surface2); border-radius: 4px 12px 12px 12px; }
+.msg.user .mbubble { background: var(--accent-light); border-color: #bfdbfe; border-radius: 12px 4px 12px 12px; color: var(--accent2); }
+
+/* Flow trace */
+.ftrace { font-family: var(--mono); font-size: 0.63rem; display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.fstep { display: flex; align-items: center; gap: 7px; color: var(--text3); }
+.fstep.done { color: var(--success); }
+.fstep.fail { color: var(--danger); }
+.fstep.active { color: var(--warning); }
+.ficon { width: 12px; flex-shrink: 0; text-align: center; }
+.flabel { flex: 1; }
+.fval { font-weight: 500; }
+.fstep.done .fval { color: var(--success); }
+.fstep.fail .fval { color: var(--danger); }
+.fstep.active .fval { color: var(--warning); }
+.fstep .fval { color: var(--accent); }
+
+/* Quick qs */
+.quick-qs { padding: 0 16px 8px; display: flex; flex-wrap: wrap; gap: 5px; }
+.qbtn { font-family: var(--mono); font-size: 0.62rem; padding: 4px 10px; border: 1px solid var(--border2); border-radius: 20px; background: var(--surface2); color: var(--text2); cursor: pointer; transition: all 0.15s; }
+.qbtn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+
+/* Input */
+.input-area { padding: 10px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+.input-area input { flex: 1; border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 14px; font-family: var(--font); font-size: 0.8rem; color: var(--text); background: var(--surface2); outline: none; transition: all 0.2s; }
+.input-area input:focus { border-color: var(--accent); background: #fff; }
+.input-area input::placeholder { color: var(--text3); }
+.sbtn { padding: 8px 18px; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-family: var(--font); font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+.sbtn:hover { background: var(--accent2); }
+.sbtn:disabled { background: var(--border2); color: var(--text3); cursor: not-allowed; }
+
+/* Log */
+.log-panel { margin-top: 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+.log-hdr { font-family: var(--mono); font-size: 0.62rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+.log-entries { display: flex; flex-direction: column; gap: 3px; max-height: 100px; overflow-y: auto; scrollbar-width: thin; }
+.le { font-family: var(--mono); font-size: 0.64rem; display: flex; gap: 10px; animation: fadeUp 0.2s; }
+.lt { color: var(--text3); flex-shrink: 0; }
+.lok { color: var(--success); } .lerr { color: var(--danger); } .linfo { color: var(--accent); } .lwarn { color: var(--warning); }
+
+.err-banner { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 16px; color: var(--danger); font-size: 0.8rem; margin-bottom: 1rem; display: none; }
+.err-banner.vis { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="logo">
+      <h1>HealthCare RAG — Secure AI Demo</h1>
+      <p>Role-based document access · WSO2 IS 7.2 + APIM 4.6 + Ballerina</p>
+    </div>
+    <div class="flow-diagram">
+      <div class="fnode"><div class="fnbox fn-user">User</div><div class="fnlbl">browser</div></div>
+      <div class="farr"><div class="farr-i">→</div><div class="farr-l">login</div></div>
+      <div class="fnode"><div class="fnbox fn-is">WSO2 IS :9445</div><div class="fnlbl">OAuth2 + RBAC</div></div>
+      <div class="farr"><div class="farr-i">→</div><div class="farr-l">JWT token</div></div>
+      <div class="fnode"><div class="fnbox fn-apim">APIM :8280</div><div class="fnlbl">gateway + validate</div></div>
+      <div class="farr"><div class="farr-i">→</div><div class="farr-l">backend JWT</div></div>
+      <div class="fnode"><div class="fnbox fn-bal">Ballerina :8090</div><div class="fnlbl">scope filter</div></div>
+      <div class="farr"><div class="farr-i">→</div><div class="farr-l">filtered docs</div></div>
+      <div class="fnode"><div class="fnbox fn-rag">RAG / LLM</div><div class="fnlbl">response</div></div>
+    </div>
+  </header>
+
+  <!-- Config -->
+  <div class="config-bar">
+    <div class="cf">
+      <label>WSO2 IS Base URL</label>
+      <input id="cfg-is" value="https://localhost:9445"/>
+    </div>
+    <div class="cf">
+      <label>APIM Gateway Chat URL</label>
+      <input id="cfg-apim" value="http://localhost:8280/healthcareagentaichatapi/1.0.0/HealthCareAgentSecure/chat"/>
+    </div>
+  </div>
+
+  <div id="err-banner" class="err-banner"></div>
+
+  <!-- ===== LOGIN SCREEN ===== -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="login-icon">🏥</div>
+      <h2>HealthCare AI Agent</h2>
+      <p>Secure access to healthcare documents based on your role.<br>Login with your organizational credentials to continue.</p>
+      <button class="login-btn" onclick="doLogin()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10,17 15,12 10,7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        Sign in with WSO2 IS
+      </button>
+      <div class="login-info">
+        <p>Test users available:</p>
+        <p><strong>bob</strong> → finance:read only</p>
+        <p><strong>alice</strong> → clinical:read, regulatory:read, research:read</p>
+        <p><strong>charlie</strong> → all 5 scopes</p>
+        <p><strong>dave</strong> → manufacturing:read, regulatory:read</p>
+        <p><strong>eve</strong> → research:read, clinical:read, manufacturing:read</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CALLBACK SCREEN ===== -->
+  <div id="callback-screen">
+    <div class="callback-card">
+      <div class="spinner"></div>
+      <h3>Completing sign in…</h3>
+      <p id="callback-msg">Exchanging authorization code with WSO2 IS</p>
+    </div>
+  </div>
+
+  <!-- ===== CHAT SCREEN ===== -->
+  <div id="chat-screen">
+    <!-- User info bar -->
+    <div class="user-info-bar">
+      <div class="uib-avatar" id="uib-av" style="background:#dcfce7;color:#15803d;">?</div>
+      <div class="uib-info">
+        <div class="uib-name" id="uib-name">Logged in</div>
+        <div class="uib-sub" id="uib-sub">Authenticated via WSO2 IS</div>
+        <div class="uib-scopes" id="uib-scopes"></div>
+      </div>
+      <button class="uib-logout" onclick="doLogout()">Sign out</button>
+    </div>
+
+    <!-- Chat -->
+    <div class="chat-panel">
+      <div class="chat-hdr">
+        <div class="chat-hdr-title">HealthCare AI Agent</div>
+        <div class="chat-hdr-sub" id="chat-hdr-sub">Ask questions about documents you have access to</div>
+      </div>
+      <div class="msgs" id="msgs">
+        <div class="empty-state">
+          <div style="font-size:1.8rem;opacity:0.2;">⬡</div>
+          <div>Your session is active. Ask a question below.</div>
+        </div>
+      </div>
+      <div class="quick-qs" id="qq"></div>
+      <div class="input-area">
+        <input id="ci" placeholder="Ask a question about your accessible documents…"/>
+        <button class="sbtn" id="sb" onclick="send()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="log-panel"><div class="log-hdr">Request log</div><div class="log-entries" id="log"></div></div>
+</div>
+
+<script>
+// ============================================================
+// CONFIG — must match WSO2 IS app registration
+// ============================================================
+const CLIENT_ID    = 'v4ORSPZ_Qr_Q3cK8c3eWHWqAH_ka';
+const REDIRECT_URI = 'http://localhost:3000/healthcare-demo.html';
+const SCOPES       = 'openid finance:read clinical:read manufacturing:read regulatory:read research:read';
+
+const SC = {
+  'clinical:read':      {b:'#93c5fd',c:'#1d4ed8',bg:'#eff6ff'},
+  'finance:read':       {b:'#86efac',c:'#15803d',bg:'#f0fdf4'},
+  'manufacturing:read': {b:'#d8b4fe',c:'#6b21a8',bg:'#faf5ff'},
+  'regulatory:read':    {b:'#fcd34d',c:'#92400e',bg:'#fffbeb'},
+  'research:read':      {b:'#fda4af',c:'#9f1239',bg:'#fff1f2'},
+};
+
+const USER_META = {
+  bob:     { color:'#15803d', bg:'#dcfce7', qs:['What is in the Q1 2026 finance report?','What is our gross margin?','Show me the revenue breakdown'] },
+  alice:   { color:'#1d4ed8', bg:'#dbeafe', qs:['What are the latest clinical trial results?','Summarize the regulatory compliance status','What are recent research findings?'] },
+  charlie: { color:'#92400e', bg:'#fef3c7', qs:['Give me a full compliance overview','What are our regulatory risks?','Show me Q1 finance and clinical summary'] },
+  dave:    { color:'#6b21a8', bg:'#f3e8ff', qs:['What are the manufacturing quality metrics?','Any regulatory updates for production?'] },
+  eve:     { color:'#9f1239', bg:'#ffe4e6', qs:['What are recent research breakthroughs?','Show clinical data for Immuno-Shield','What manufacturing specs are available?'] },
+};
+
+const DM = {
+  'clinical:read':'Clinical','finance:read':'Finance',
+  'manufacturing:read':'Manufacturing','regulatory:read':'Regulatory','research:read':'Research'
+};
+
+let AT = null, userInfo = null, sessionId = null;
+
+// ============================================================
+// HELPERS
+// ============================================================
+function lg(type, msg) {
+  const el = document.getElementById('log');
+  const d = document.createElement('div'); d.className = 'le';
+  const t = new Date().toLocaleTimeString('en-US',{hour12:false});
+  d.innerHTML = `<span class="lt">${t}</span><span class="l${type}">${msg}</span>`;
+  el.appendChild(d); el.scrollTop = el.scrollHeight;
+}
+
+function showErr(msg) {
+  const b = document.getElementById('err-banner');
+  b.innerHTML = msg;
+  b.classList.add('vis');
+  console.error('[healthcare-demo]', msg);
+  setTimeout(() => b.classList.remove('vis'), 15000);
+}
+
+function stag(s) {
+  const c = SC[s] || {b:'#ccc',c:'#666',bg:'#f5f5f5'};
+  return `<span class="stag" style="border-color:${c.b};color:${c.c};background:${c.bg};">${s}</span>`;
+}
+
+function getISBase() { return document.getElementById('cfg-is').value.replace(/\/$/, ''); }
+
+function showScreen(name) {
+  ['login-screen','callback-screen','chat-screen'].forEach(id => {
+    document.getElementById(id).style.display = id === name ? (id === 'login-screen' ? 'flex' : id === 'callback-screen' ? 'flex' : 'block') : 'none';
+  });
+}
+
+// ============================================================
+// PKCE helpers
+// ============================================================
+function base64url(buf) {
+  return btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+
+async function pkce() {
+  const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  const challenge = base64url(digest);
+  return { verifier, challenge };
+}
+
+// ============================================================
+// LOGIN — redirect to WSO2 IS
+// ============================================================
+async function doLogin() {
+  const { verifier, challenge } = await pkce();
+  const state = base64url(crypto.getRandomValues(new Uint8Array(16)));
+
+  sessionStorage.setItem('pkce_verifier', verifier);
+  sessionStorage.setItem('oauth_state', state);
+
+  const isBase = getISBase();
+  const params = new URLSearchParams({
+    response_type: 'code',
+    client_id:     CLIENT_ID,
+    redirect_uri:  REDIRECT_URI,
+    scope:         SCOPES,
+    state:         state,
+    code_challenge:        challenge,
+    code_challenge_method: 'S256',
+  });
+
+  lg('info', `Redirecting to WSO2 IS authorize endpoint`);
+  window.location.href = `${isBase}/oauth2/authorize?${params}`;
+}
+
+// ============================================================
+// CALLBACK — handle redirect back from WSO2 IS
+// ============================================================
+async function handleCallback() {
+  const params = new URLSearchParams(window.location.search);
+  const code  = params.get('code');
+  const state = params.get('state');
+  const error = params.get('error');
+
+  if (error) {
+    showScreen('login-screen');
+    showErr(`Login failed: ${params.get('error_description') || error}`);
+    lg('err', `OAuth error: ${error}`);
+    return;
+  }
+
+  if (!code) return; // not a callback
+
+  showScreen('callback-screen');
+  lg('info', 'Authorization code received — exchanging for token');
+
+  const savedState    = sessionStorage.getItem('oauth_state');
+  const codeVerifier  = sessionStorage.getItem('pkce_verifier');
+
+  if (state !== savedState) {
+    showScreen('login-screen');
+    showErr('State mismatch — possible CSRF. Please try again.');
+    lg('err', `State mismatch: got="${state}" expected="${savedState}"`);
+    // Do NOT clear sessionStorage here — let user retry
+    return;
+  }
+
+  // Clean URL (do this early so back-button doesn't re-trigger callback)
+  window.history.replaceState({}, document.title, window.location.pathname);
+
+  try {
+    document.getElementById('callback-msg').textContent = 'Exchanging code for access token…';
+    const isBase = getISBase();
+
+    lg('info', `Token exchange → ${isBase}/oauth2/token (watch console for CORS errors)`);
+
+    let res;
+    try {
+      res = await fetch(`${isBase}/oauth2/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type:    'authorization_code',
+          code:          code,
+          redirect_uri:  REDIRECT_URI,
+          client_id:     CLIENT_ID,
+          code_verifier: codeVerifier,
+        })
+      });
+    } catch (networkErr) {
+      // Almost always a CORS error — WSO2 IS blocks /oauth2/token from browsers by default
+      throw new Error(
+        `Network error reaching WSO2 IS token endpoint. ` +
+        `This is usually a CORS issue — WSO2 IS must have CORS enabled for /oauth2/token. ` +
+        `In IS Console → Identity Providers → Resident → CORS or in deployment.toml add: ` +
+        `[cors] allow_generic_http_requests = true  |  original: ${networkErr.message}`
+      );
+    }
+
+    const tok = await res.json();
+    if (tok.error) throw new Error(`${tok.error}: ${tok.error_description || ''}`);
+
+    AT = tok.access_token;
+    sessionId = 'session-' + Date.now();
+
+    // Only clear PKCE state AFTER successful exchange
+    sessionStorage.removeItem('pkce_verifier');
+    sessionStorage.removeItem('oauth_state');
+
+    lg('ok', `Token received · scope="${tok.scope}" · expires_in=${tok.expires_in}s`);
+
+    document.getElementById('callback-msg').textContent = 'Loading user info…';
+
+    // Get user info from IS
+    const uiRes = await fetch(`${isBase}/oauth2/userinfo`, {
+      headers: { 'Authorization': 'Bearer ' + AT }
+    });
+    const ui = await uiRes.json();
+    userInfo = { ...ui, scope: tok.scope };
+
+    lg('ok', `User info: sub=${ui.sub || ui.username || 'unknown'}`);
+    setupChatScreen(tok.scope || '');
+    showScreen('chat-screen');
+
+  } catch(e) {
+    // Clear stale PKCE state so next login attempt starts fresh
+    sessionStorage.removeItem('pkce_verifier');
+    sessionStorage.removeItem('oauth_state');
+    showScreen('login-screen');
+    showErr(`Token exchange failed: ${e.message}`);
+    lg('err', `Token exchange failed: ${e.message}`);
+    console.error('[healthcare-demo] Token exchange error:', e);
+  }
+}
+
+// ============================================================
+// SETUP CHAT SCREEN after login
+// ============================================================
+function setupChatScreen(scopeStr) {
+  const scopes = scopeStr.split(' ').filter(s => SC[s]);
+  const username = userInfo?.username || userInfo?.sub || userInfo?.preferred_username || 'User';
+  const shortName = username.split('@')[0];
+  const meta = USER_META[shortName.toLowerCase()] || { color:'#2563eb', bg:'#eff4ff', qs:['What information can I access?'] };
+
+  // User info bar
+  document.getElementById('uib-av').textContent = shortName[0].toUpperCase();
+  document.getElementById('uib-av').style.background = meta.bg;
+  document.getElementById('uib-av').style.color = meta.color;
+  document.getElementById('uib-name').textContent = shortName + (userInfo?.name ? ` (${userInfo.name})` : '');
+  document.getElementById('uib-sub').textContent = `Authenticated via WSO2 IS · ${scopes.length} scope${scopes.length !== 1 ? 's' : ''} granted`;
+  document.getElementById('uib-scopes').innerHTML = scopes.map(stag).join('');
+
+  // Welcome message
+  const msgs = document.getElementById('msgs');
+  msgs.innerHTML = '';
+  addBot(`
+    <div style="margin-bottom:8px;"><strong>Welcome, ${shortName}!</strong> You are authenticated via WSO2 IS.</div>
+    <div style="font-family:var(--mono);font-size:0.68rem;color:var(--text2);background:var(--surface2);border-radius:6px;padding:8px 12px;line-height:1.8;">
+      <div>▸ user: <span style="color:var(--accent);">${shortName}</span></div>
+      <div>▸ granted scopes: <span style="color:var(--success);font-weight:500;">${scopeStr}</span></div>
+      <div>▸ accessible documents: <span style="color:var(--success);">${scopes.map(s=>DM[s]).filter(Boolean).join(', ') || 'none'}</span></div>
+      <div style="margin-top:4px;font-size:0.62rem;color:var(--text3);">You can only access documents matching your granted scopes.</div>
+    </div>`);
+
+  // Quick questions based on role
+  const qq = document.getElementById('qq');
+  qq.innerHTML = meta.qs.map(q =>
+    `<button class="qbtn" onclick="sendQ('${q.replace(/'/g,"\\'")}')"> ${q}</button>`
+  ).join('');
+
+  document.getElementById('chat-hdr-sub').textContent = `Logged in as ${shortName} · scope: ${scopeStr}`;
+}
+
+// ============================================================
+// CHAT
+// ============================================================
+function addBot(html) {
+  const msgs = document.getElementById('msgs');
+  const d = document.createElement('div'); d.className = 'msg bot';
+  d.innerHTML = `<div class="mavatar" style="background:#eff4ff;color:#2563eb;font-size:0.6rem;">AI</div><div class="mbubble">${html}</div>`;
+  msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+}
+
+function sendQ(q) { document.getElementById('ci').value = q; send(); }
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function send() {
+  const ci = document.getElementById('ci');
+  const q = ci.value.trim();
+  if (!q || !AT) return;
+  ci.value = '';
+  document.getElementById('sb').disabled = true;
+
+  const msgs = document.getElementById('msgs');
+  const ud = document.createElement('div'); ud.className = 'msg user';
+  const shortName = (userInfo?.username || userInfo?.sub || 'U').split('@')[0];
+  const meta = USER_META[shortName.toLowerCase()] || { color:'#2563eb', bg:'#eff4ff' };
+  ud.innerHTML = `<div class="mavatar" style="background:${meta.bg};color:${meta.color};">${shortName[0].toUpperCase()}</div><div class="mbubble">${q}</div>`;
+  msgs.appendChild(ud); msgs.scrollTop = msgs.scrollHeight;
+
+  // Bot message with flow trace
+  const bd = document.createElement('div'); bd.className = 'msg bot';
+  const bav = document.createElement('div'); bav.className = 'mavatar';
+  bav.style.cssText = 'background:#eff4ff;color:#2563eb;font-size:0.6rem;'; bav.textContent = 'AI';
+  const bub = document.createElement('div'); bub.className = 'mbubble'; bub.style.maxWidth = '86%';
+
+  const tr = document.createElement('div'); tr.className = 'ftrace';
+  const STEPS = [
+    { id:'s0', lbl:'Request sent to APIM gateway with Bearer token' },
+    { id:'s1', lbl:'APIM validates token → WSO2 IS introspection' },
+    { id:'s2', lbl:'APIM generates Backend JWT → Ballerina :8090' },
+    { id:'s3', lbl:'Ballerina decodes JWT → extracts scopes' },
+    { id:'s4', lbl:'Scope → allowed document categories' },
+    { id:'s5', lbl:'RAG retrieval + document access filter' },
+    { id:'s6', lbl:'LLM generates response from filtered context' },
+  ];
+  STEPS.forEach(s => {
+    const r = document.createElement('div'); r.className = 'fstep'; r.id = s.id;
+    r.innerHTML = `<span class="ficon">◦</span><span class="flabel">${s.lbl}</span><span class="fval"></span>`;
+    tr.appendChild(r);
+  });
+  const resp = document.createElement('div');
+  bub.appendChild(tr); bub.appendChild(resp);
+  bd.appendChild(bav); bd.appendChild(bub);
+  msgs.appendChild(bd); msgs.scrollTop = msgs.scrollHeight;
+
+  function ss(id, st, val) {
+    const r = document.getElementById(id); if (!r) return;
+    r.className = 'fstep ' + st;
+    r.querySelector('.ficon').textContent = {done:'✓',fail:'✗',active:'▸',wait:'◦'}[st]||'◦';
+    if (val !== undefined) r.querySelector('.fval').textContent = val;
+  }
+
+  const scopeStr = userInfo?.scope || '';
+  const scopes = scopeStr.split(' ').filter(s => SC[s]);
+  const docs = scopes.map(s => DM[s]).filter(Boolean);
+  const apim = document.getElementById('cfg-apim').value;
+
+  ss('s0', 'active');
+  lg('info', `POST APIM [scope="${scopeStr}"]`);
+
+  try {
+    const res = await fetch(apim, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + AT },
+      body: JSON.stringify({ message: q, sessionId })
+    });
+
+    let data; try { data = await res.json(); } catch(e) { data = null; }
+
+    if (res.status === 401) {
+      ss('s0','fail','token rejected / expired');
+      ['s1','s2','s3','s4','s5','s6'].forEach(s => ss(s,'fail','—'));
+      resp.innerHTML = `<div style="color:var(--danger);margin-top:8px;font-size:0.8rem;"><strong>401 Unauthorized</strong> — Session expired. <a href="#" onclick="doLogout()" style="color:var(--accent);">Sign in again</a></div>`;
+      lg('err', '401 Unauthorized');
+    } else if (!res.ok || !data) {
+      ss('s0','done','sent'); await sleep(80);
+      ss('s1','fail', `HTTP ${res.status}`);
+      ['s2','s3','s4','s5','s6'].forEach(s => ss(s,'fail','—'));
+      resp.innerHTML = `<div style="color:var(--danger);margin-top:8px;font-size:0.8rem;">Error ${res.status} from backend.</div>`;
+      lg('err', `HTTP ${res.status}`);
+    } else {
+      const text = data.message || data.response || JSON.stringify(data);
+      const denied = text.toLowerCase().includes('do not have access') || text.toLowerCase().includes('no access');
+
+      ss('s0','done','sent'); await sleep(100);
+      ss('s1','done','token valid · scope verified'); await sleep(100);
+      ss('s2','done','X-JWT-Assertion forwarded'); await sleep(100);
+      ss('s3','done', `[${scopes.join(', ')}]`); await sleep(100);
+      ss('s4','done', docs.join(', ') || 'none'); await sleep(120);
+      ss('s5', denied ? 'fail' : 'done', denied ? '0 matching chunks' : 'chunks filtered ✓'); await sleep(100);
+      ss('s6', denied ? 'fail' : 'done', denied ? 'access denied' : `${text.length} chars`);
+
+      if (denied) {
+        resp.innerHTML = `<div style="color:var(--danger);margin-top:8px;font-size:0.8rem;">${text}</div>`;
+        lg('warn', `Access denied — docs=[${docs.join(',')}] no match`);
+      } else {
+        resp.innerHTML = `<div style="margin-top:8px;font-size:0.8rem;line-height:1.65;">${text}</div>`;
+        lg('ok', `Response · ${text.length} chars · docs=[${docs.join(',')}]`);
+      }
+    }
+  } catch(e) {
+    ss('s0','fail',e.message);
+    ['s1','s2','s3','s4','s5','s6'].forEach(s => ss(s,'fail','—'));
+    resp.innerHTML = `<div style="color:var(--danger);margin-top:8px;font-size:0.8rem;">Network error: ${e.message}<br><small>Check APIM CORS is enabled and gateway is running.</small></div>`;
+    lg('err', `Network error: ${e.message}`);
+  }
+
+  document.getElementById('sb').disabled = false;
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ============================================================
+// LOGOUT
+// ============================================================
+function doLogout() {
+  AT = null; userInfo = null;
+  sessionStorage.clear();
+  const isBase = getISBase();
+  lg('info', 'Logging out');
+  window.location.href = `${isBase}/oidc/logout?post_logout_redirect_uri=${encodeURIComponent(REDIRECT_URI)}&client_id=${CLIENT_ID}`;
+}
+
+// ============================================================
+// KEYBOARD
+// ============================================================
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('chat-screen').style.display !== 'none') send();
+});
+
+// ============================================================
+// INIT — check if this is a callback
+// ============================================================
+function init() {
+  lg('info', 'Demo loaded');
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('code') || params.get('error')) {
+    handleCallback();
+  } else {
+    showScreen('login-screen');
+  }
+}
+
+init();
+</script>
+</body>
+</html>
